@@ -71,3 +71,9 @@ Open http://localhost:3000. Start the backend first.
 - State is per session and not persisted; a database or thread store would keep notes across visits
 - The free Gemini tier has rate limits and occasional 503s, hence the fallback chain
 - Next: edit-in-place notes, note categories, authentication, streaming state deltas for long outputs
+## Known limitations and next steps
+
+- Notes are not persisted; a page reload clears them. Next step: store them in a database keyed by thread.
+- Errors use CopilotKit's built-in dev toast. A custom production error UI would need CopilotKit's observability hooks, which require a CopilotKit Cloud key.
+- Gemini model names change often and the free tier is rate limited, so the backend falls back to other models automatically.
+- No authentication or rate limiting.
