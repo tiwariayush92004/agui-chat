@@ -1,0 +1,4 @@
+pydantic-ai-slim[ag-ui,google]
+fastapi
+uvicorn
+python-dotenv
