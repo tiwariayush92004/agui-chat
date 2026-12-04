@@ -77,7 +77,6 @@ def web_search(query: str) -> str:
 @agent.instructions
 def inject_state(ctx: RunContext[StateDeps[AppState]]) -> str:
     notes = ctx.deps.state.notes
-    print("STATE RECEIVED:", ctx.deps.state.model_dump_json(), flush=True)
     listing = "\n".join(f"- {n.id}: {n.text}" for n in notes) if notes else "(no notes)"
     return (
         f"Today is {date.today():%d %B %Y}. "
