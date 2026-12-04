@@ -1,4 +1,5 @@
-pydantic-ai-slim[ag-ui,google]
+﻿pydantic-ai-slim[google,ag-ui]
 fastapi
 uvicorn
 python-dotenv
+ddgs

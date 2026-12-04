@@ -7,6 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent, RunContext
+from datetime import date
+from ddgs import DDGS
 from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.ui import StateDeps
 from pydantic_ai.ui.ag_ui import AGUIAdapter
@@ -41,9 +43,35 @@ agent = Agent(
         "When the user asks you to save something, call add_note. "
         "When asked to delete a note, call list_notes first to find its id, then call remove_note. "
         "Whenever the user asks what notes they have, ALWAYS call list_notes and answer only from its result, "
-        "never from earlier messages, because the user can delete notes in the UI at any time."
+        "never from earlier messages, because the user can delete notes in the UI at any time. "
+        "Your built-in knowledge may be out of date. For anything that can change "
+        "(current office holders, news, prices, recent events), call web_search "
+        "first and answer from the results. Prefer official government sites and the most recent information; "
+        "if results conflict, trust the newest and say so. "
+        "If the search finds nothing useful, say so."
     ),
 )
+
+
+@agent.tool_plain
+def web_search(query: str) -> str:
+    """Search the web for current information. Use for anything that may have changed recently."""
+    last_error = "unknown error"
+    for _ in range(2):  # one retry
+        try:
+            results = DDGS(timeout=8).text(query, max_results=8)
+            print("WEB_SEARCH:", query, "->", [r.get("title") for r in results][:5], flush=True)
+            if not results:
+                return "No search results found. Answer from your own knowledge and say it may be out of date."
+            return "\n".join(
+                f"- {r.get('title', '')}: {r.get('body', '')} ({r.get('href', '')})" for r in results
+            )
+        except Exception as e:  # network errors, timeouts, rate limits
+            last_error = type(e).__name__
+    return (
+        f"Web search failed ({last_error}). Answer from your own knowledge "
+        "and clearly say the information may be out of date."
+    )
 
 
 @agent.instructions
@@ -52,6 +80,7 @@ def inject_state(ctx: RunContext[StateDeps[AppState]]) -> str:
     print("STATE RECEIVED:", ctx.deps.state.model_dump_json(), flush=True)
     listing = "\n".join(f"- {n.id}: {n.text}" for n in notes) if notes else "(no notes)"
     return (
+        f"Today is {date.today():%d %B %Y}. "
         "LIVE NOTES (the only source of truth; the user can delete notes in the UI at any time):\n"
         f"{listing}\n"
         "Earlier messages and tool results about notes may be outdated. "

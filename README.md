@@ -77,3 +77,7 @@ Open http://localhost:3000. Start the backend first.
 - Errors use CopilotKit's built-in dev toast. A custom production error UI would need CopilotKit's observability hooks, which require a CopilotKit Cloud key.
 - Gemini model names change often and the free tier is rate limited, so the backend falls back to other models automatically.
 - No authentication or rate limiting.
+
+## Web search
+
+The agent has a `web_search` tool (via the `ddgs` package) so it can answer questions about things that change, such as current office holders. Search failures are caught and returned to the model as text, so the chat degrades gracefully (the model answers from memory and warns that it may be out of date) instead of crashing. The tool name and results are logged to the backend console as `WEB_SEARCH:`.
